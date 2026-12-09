@@ -21,7 +21,7 @@ function Detail({ id }: { id: string }) {
   const [start, setStart] = useState(sp.get("start") ?? todayInput(1));
   const [days, setDays] = useState(sp.get("days") ?? "2");
   const [method, setMethod] = useState<"paystack" | "bank_transfer">("paystack");
-  const [v, setV] = useState({ name: "", email: "", phone: "", whatsapp: "" });
+  const [v, setV] = useState({ name: "", email: "", phone: "", whatsapp: "", gender: "" as "" | "male" | "female" });
   const [error, setError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
 
@@ -35,7 +35,13 @@ function Detail({ id }: { id: string }) {
     try {
       const res = await api("public/bookings", {
         method: "POST",
-        body: { accommodationId: id, startDate: dateInputToIso(start), durationDays: Number(days), paymentMethod: method, visitor: v },
+        body: {
+          accommodationId: id,
+          startDate: dateInputToIso(start),
+          durationDays: Number(days),
+          paymentMethod: method,
+          visitor: { ...v, gender: v.gender || undefined },
+        },
       });
       if (res.authorizationUrl) window.location.href = res.authorizationUrl;
       else router.push(`/booking/${res.profileToken}`);
@@ -56,6 +62,15 @@ function Detail({ id }: { id: string }) {
   const q = quote.data;
   const unavailable = q && !q.available;
   const full = q ? q.isFull : a.isFull;
+  const needsGender = (a.capacity ?? 1) > 1 || (a.genderPolicy && a.genderPolicy !== "mixed");
+  const policyNote =
+    a.genderPolicy === "male_only"
+      ? "This accommodation is reserved for men."
+      : a.genderPolicy === "female_only"
+        ? "This accommodation is reserved for women."
+        : needsGender
+          ? "Men and women are placed in separate rooms."
+          : null;
 
   return (
     <>
@@ -79,6 +94,7 @@ function Detail({ id }: { id: string }) {
             </p>
           </div>
           {a.description && <p className="whitespace-pre-line">{a.description}</p>}
+          {policyNote && <p className="text-sm font-medium text-muted-foreground">{policyNote}</p>}
           {a.amenities?.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {a.amenities.map((x: string) => (
@@ -175,6 +191,25 @@ function Detail({ id }: { id: string }) {
                 </Field>
               </div>
 
+              {needsGender && (
+                <Field label="Guest's gender" hint="Required so we never put a man and a woman in the same room.">
+                  <div className="flex gap-2">
+                    {(["male", "female"] as const).map((g) => (
+                      <label
+                        key={g}
+                        className={cn(
+                          "flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg border p-2.5 text-sm capitalize",
+                          v.gender === g && "border-primary bg-primary/5",
+                        )}
+                      >
+                        <input type="radio" name="gender" value={g} checked={v.gender === g} onChange={() => setV({ ...v, gender: g })} />
+                        {g}
+                      </label>
+                    ))}
+                  </div>
+                </Field>
+              )}
+
               <div className="grid gap-2">
                 <p className="text-sm font-medium">How would you like to pay?</p>
                 {(
@@ -195,7 +230,7 @@ function Detail({ id }: { id: string }) {
               </div>
 
               <ErrorNote message={error} />
-              <Button type="submit" size="lg" disabled={submitting || !!unavailable || !q}>
+              <Button type="submit" size="lg" disabled={submitting || !!unavailable || !q || (needsGender && !v.gender)}>
                 {submitting && <Spinner />} {unavailable && full ? "Full for these dates" : method === "paystack" ? `Pay ${q ? naira(q.total) : ""} now` : "Continue to bank details"}
               </Button>
               <p className="text-center text-xs text-muted-foreground">We hold your slot while you pay. Unpaid holds are released automatically.</p>

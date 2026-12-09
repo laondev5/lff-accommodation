@@ -295,7 +295,7 @@ function BookingsInner() {
 
 function WalkInDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChange: (o: boolean) => void; onDone: () => void }) {
   const accs = useApi<any[]>(open ? "admin/accommodations" : null);
-  const [f, setF] = useState({ accommodationId: "", startDate: todayInput(), durationDays: "1", name: "", email: "", phone: "", whatsapp: "" });
+  const [f, setF] = useState({ accommodationId: "", startDate: todayInput(), durationDays: "1", name: "", email: "", phone: "", whatsapp: "", gender: "" as "" | "male" | "female" });
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
 
@@ -310,7 +310,7 @@ function WalkInDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenCha
           accommodationId: f.accommodationId,
           startDate: dateInputToIso(f.startDate, new Date().getHours()),
           durationDays: Number(f.durationDays),
-          visitor: { name: f.name, email: f.email, phone: f.phone, whatsapp: f.whatsapp || f.phone },
+          visitor: { name: f.name, email: f.email, phone: f.phone, whatsapp: f.whatsapp || f.phone, gender: f.gender || undefined },
         },
       });
       toast.success("Booking recorded as paid");
@@ -359,6 +359,17 @@ function WalkInDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenCha
               <Input value={f.whatsapp} placeholder="Same as phone" onChange={(e) => setF({ ...f, whatsapp: e.target.value })} />
             </Field>
           </div>
+          <Field label="Guest's gender" hint="Required for shared accommodation so men's and women's rooms stay separate.">
+            <SelectField
+              value={f.gender}
+              onChange={(v) => setF({ ...f, gender: v as "" | "male" | "female" })}
+              placeholder="Select…"
+              options={[
+                { value: "male", label: "Male" },
+                { value: "female", label: "Female" },
+              ]}
+            />
+          </Field>
           <p className="text-xs text-muted-foreground">The price is calculated automatically (including event pricing) and the booking is marked as paid offline.</p>
           <ErrorNote message={error} />
           <DialogFooter>

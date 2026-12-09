@@ -1,7 +1,7 @@
 "use client";
 
 import { Copy, KeyRound, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog, EmptyState, ErrorNote, Field, PageHeader, Spinner } from "@/components/shared";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -24,6 +24,14 @@ export default function ApiKeysPage() {
   const [saving, setSaving] = useState(false);
   const [created, setCreated] = useState<{ key: string; webhookSecret: string; name: string } | null>(null);
   const [deleting, setDeleting] = useState<any | null>(null);
+  const [apiBaseUrl, setApiBaseUrl] = useState<string>("");
+
+  useEffect(() => {
+    fetch("/api/api-base-url")
+      .then((r) => r.json())
+      .then((d) => { if (d?.apiBaseUrl) setApiBaseUrl(d.apiBaseUrl); })
+      .catch(() => {});
+  }, []);
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
@@ -65,6 +73,25 @@ export default function ApiKeysPage() {
           </Button>
         }
       />
+
+      {apiBaseUrl && (
+        <Alert className="mb-4">
+          <KeyRound />
+          <AlertTitle>API base URL</AlertTitle>
+          <AlertDescription className="grid gap-2">
+            <p className="text-xs">
+              Give this URL and a key below to the registration website. It calls
+              this endpoint with the <code>x-api-key</code> header.
+            </p>
+            <div className="flex items-center gap-2">
+              <code className="break-all rounded bg-muted px-2 py-1 text-xs">{apiBaseUrl}</code>
+              <Button size="icon-sm" variant="outline" onClick={() => copy(apiBaseUrl)} aria-label="Copy API base URL">
+                <Copy />
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
+      )}
 
       {created && (
         <Alert className="mb-4">

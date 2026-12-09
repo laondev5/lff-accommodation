@@ -17,7 +17,13 @@ import { api, useApi } from "@/lib/api";
 import { fmtDate, naira } from "@/lib/format";
 
 const TYPES = ["room", "suite", "apartment", "hostel", "other"].map((t) => ({ value: t, label: t[0].toUpperCase() + t.slice(1) }));
-const empty = { name: "", type: "room", capacity: "2", totalUnits: "1", basePricePerDay: "", description: "", amenities: "", images: "" };
+const GENDER_POLICIES = [
+  { value: "mixed", label: "Men & women (separate rooms)" },
+  { value: "male_only", label: "Men only" },
+  { value: "female_only", label: "Women only" },
+];
+const POLICY_SHORT: Record<string, string> = { mixed: "men & women", male_only: "men only", female_only: "women only" };
+const empty = { name: "", type: "room", capacity: "2", totalUnits: "1", basePricePerDay: "", genderPolicy: "mixed", description: "", amenities: "", images: "" };
 
 export default function AccommodationsPage() {
   const [q, setQ] = useState("");
@@ -41,7 +47,7 @@ export default function AccommodationsPage() {
     setError(undefined);
     setForm(
       acc
-        ? { name: acc.name, type: acc.type, capacity: String(acc.capacity), totalUnits: String(acc.totalUnits ?? 1), basePricePerDay: String(acc.basePricePerDay), description: acc.description ?? "", amenities: (acc.amenities ?? []).join(", "), images: (acc.images ?? []).join("\n") }
+        ? { name: acc.name, type: acc.type, capacity: String(acc.capacity), totalUnits: String(acc.totalUnits ?? 1), basePricePerDay: String(acc.basePricePerDay), genderPolicy: acc.genderPolicy ?? "mixed", description: acc.description ?? "", amenities: (acc.amenities ?? []).join(", "), images: (acc.images ?? []).join("\n") }
         : empty,
     );
     setEditing(acc ?? {});
@@ -57,6 +63,7 @@ export default function AccommodationsPage() {
       capacity: Number(form.capacity),
       totalUnits: Number(form.totalUnits),
       basePricePerDay: Number(form.basePricePerDay),
+      genderPolicy: form.genderPolicy,
       description: form.description,
       amenities: form.amenities.split(",").map((s) => s.trim()).filter(Boolean),
       images: form.images.split("\n").map((s) => s.trim()).filter(Boolean),
@@ -198,7 +205,7 @@ export default function AccommodationsPage() {
                     <p className="font-medium">{a.name}</p>
                     <p className="text-xs capitalize text-muted-foreground">
                       {a.type} · sleeps {a.capacity}
-                      {a.totalUnits > 1 ? " each" : ""}
+                      {a.totalUnits > 1 ? " each" : ""} · {POLICY_SHORT[a.genderPolicy] ?? "men & women"}
                     </p>
                   </TableCell>
                   <TableCell>
@@ -239,7 +246,7 @@ export default function AccommodationsPage() {
                     <h3 className="truncate font-semibold">{a.name}</h3>
                     <p className="text-sm capitalize text-muted-foreground">
                       {a.type} · sleeps {a.capacity}
-                      {a.totalUnits > 1 ? " each" : ""}
+                      {a.totalUnits > 1 ? " each" : ""} · {POLICY_SHORT[a.genderPolicy] ?? "men & women"}
                     </p>
                   </div>
                   {rowActions(a)}
@@ -301,6 +308,9 @@ export default function AccommodationsPage() {
             </Field>
             <Field label="Base price per day (₦)" hint="Used outside of events. Events can set their own price.">
               <Input required type="number" min={0} value={form.basePricePerDay} onChange={(e) => setForm({ ...form, basePricePerDay: e.target.value })} />
+            </Field>
+            <Field label="Who stays here?" hint="Shared units keep men's and women's rooms apart; the first guest booked into a room sets its gender. Choose Men only / Women only to reserve the whole accommodation.">
+              <SelectField value={form.genderPolicy} onChange={(v) => setForm({ ...form, genderPolicy: v })} options={GENDER_POLICIES} />
             </Field>
             <Field label="Description">
               <Textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
