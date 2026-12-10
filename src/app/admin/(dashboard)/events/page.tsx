@@ -2,6 +2,7 @@
 
 import { CalendarDays, Pencil, Plus, Settings2, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Pager, usePagination, useViewMode, ViewToggle } from "@/components/list-view";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -29,6 +30,7 @@ const endOfDay = (v: string) => {
 };
 
 export default function EventsPage() {
+  const router = useRouter();
   const { data, loading, reload } = useApi<any[]>("admin/events");
   const [now] = useState(() => Date.now());
   const [mode, setMode] = useViewMode("view:events");
@@ -122,8 +124,16 @@ export default function EventsPage() {
               {pg.items.map((ev) => {
                 const phase = phaseOf(ev);
                 return (
-                  <TableRow key={ev._id}>
-                    <TableCell className="font-medium">{ev.name}</TableCell>
+                  <TableRow
+                    key={ev._id}
+                    className="cursor-pointer"
+                    onClick={() => router.push(`/admin/events/${ev._id}`)}
+                  >
+                    <TableCell className="font-medium">
+                      <Link href={`/admin/events/${ev._id}`} className="hover:underline" onClick={(e) => e.stopPropagation()}>
+                        {ev.name}
+                      </Link>
+                    </TableCell>
                     <TableCell className="text-sm">
                       {fmtDate(ev.startDate)} – {fmtDate(ev.endDate)}
                     </TableCell>
@@ -135,7 +145,7 @@ export default function EventsPage() {
                     </TableCell>
                     <TableCell>{ev.openCount}</TableCell>
                     <TableCell>
-                      <div className="flex justify-end gap-1.5">
+                      <div className="flex justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
                         <Link href={`/admin/events/${ev._id}`} className={cn(buttonVariants({ size: "sm" }))}>
                           <Settings2 /> Availability & pricing
                         </Link>
@@ -158,11 +168,19 @@ export default function EventsPage() {
           {pg.items.map((ev) => {
             const phase = phaseOf(ev);
             return (
-              <Card key={ev._id}>
+              <Card
+                key={ev._id}
+                className="cursor-pointer transition-colors hover:border-primary/40"
+                onClick={() => router.push(`/admin/events/${ev._id}`)}
+              >
                 <CardContent className="grid gap-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <h3 className="truncate font-semibold">{ev.name}</h3>
+                      <h3 className="truncate font-semibold">
+                        <Link href={`/admin/events/${ev._id}`} className="hover:underline" onClick={(e) => e.stopPropagation()}>
+                          {ev.name}
+                        </Link>
+                      </h3>
                       <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                         <CalendarDays className="size-3.5" /> {fmtDate(ev.startDate)} – {fmtDate(ev.endDate)}
                       </p>
@@ -173,7 +191,7 @@ export default function EventsPage() {
                     </div>
                   </div>
                   <p className="text-sm text-muted-foreground">{ev.openCount} accommodation(s) open for this event</p>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
                     <Link href={`/admin/events/${ev._id}`} className={cn(buttonVariants({ size: "sm" }))}>
                       <Settings2 /> Availability & pricing
                     </Link>
